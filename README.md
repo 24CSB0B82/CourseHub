@@ -5,11 +5,11 @@ A medium-level, database-centric project built with **PostgreSQL**, **SQL**, **J
 ## Project Status
 
 - [x] **Phase 1:** Requirements engineering, ER design, functional dependencies, 3NF normalization, constraint & concurrency plan ([docs/phase1-design.md](docs/phase1-design.md))
-- [ ] **Phase 2:** PostgreSQL Schema Implementation
+- [x] **Phase 2:** PostgreSQL Schema Implementation *(all 11 tables complete)*
   - [x] **Group 1:** `departments`, `students`, `instructors`, `courses` *(DDL, seed, 4/4 constraint tests passed)*
   - [x] **Group 2:** `semesters`, `course_sections`, `section_meetings` *(DDL, seed, 9/9 constraint tests passed)*
-  - [ ] **Group 3:** `grade_scale`, `course_prerequisites`, `enrollments`, `waitlist` *(next)*
-- [ ] **Phase 3:** Analytical & Operational SQL Queries
+  - [x] **Group 3:** `grade_scale`, `course_prerequisites`, `enrollments`, `waitlist` *(DDL, seed, 10/10 constraint tests passed)*
+- [x] **Phase 3:** Analytical & Operational SQL Queries *(11 verified queries in `sql/queries/`)*
 - [ ] **Phase 4:** Java 17 + Maven + JDBC Architecture
 - [ ] **Phase 5:** Core Business Logic (Eligibility, Enroll, Drop)
 - [ ] **Phase 6:** Advanced DBMS (ACID Transactions, `SELECT ... FOR UPDATE`, Concurrency, FIFO Waitlist Promotion)
@@ -28,14 +28,19 @@ CourseHub/
 └── sql/
     ├── schema/
     │   ├── 01_master_tables.sql
-    │   └── 02_offerings_and_schedule.sql
+    │   ├── 02_offerings_and_schedule.sql
+    │   └── 03_rules_and_registration.sql
     ├── seed/
     │   ├── 01_master_seed.sql
-    │   └── 02_offerings_seed.sql
+    │   ├── 02_offerings_seed.sql
+    │   └── 03_rules_seed.sql
     ├── tests/
     │   ├── 01_master_constraint_tests.sql
-    │   └── 02_offerings_constraint_tests.sql
-    └── queries/                # Added in Phase 3
+    │   ├── 02_offerings_constraint_tests.sql
+    │   └── 03_rules_constraint_tests.sql
+    └── queries/
+        ├── 01_student_queries.sql
+        └── 02_admin_analytics.sql
 ```
 
 ## Quick Start (Docker PostgreSQL)
