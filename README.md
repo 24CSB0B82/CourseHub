@@ -14,7 +14,7 @@ A medium-level, database-centric project built with **PostgreSQL**, **SQL**, **J
 - [x] **Phase 5:** Core Business Logic (Eligibility, Prerequisites, Credit Limits, Timetable Conflicts, Enroll, Drop)
 - [x] **Phase 6:** Advanced DBMS (ACID Transactions, `SELECT ... FOR UPDATE`, `SKIP LOCKED` Waitlist Promotion, `WITH RECURSIVE` Cycle Check, 5/5 JUnit Concurrency Tests Passed)
 - [x] **Phase 7:** Bulk-Data Benchmarking, Indexing (`04_indexes.sql`) & `EXPLAIN ANALYZE` Optimization ([docs/phase7-benchmarks.md](docs/phase7-benchmarks.md))
-- [x] **Phase 8:** Architecture & Oracle Interview Preparation ([docs/interview-prep.md](docs/interview-prep.md))
+- [x] **Phase 8:** Architecture & Technical Interview Preparation ([docs/interview-prep.md](docs/interview-prep.md))
 
 ## Architecture
 
@@ -42,7 +42,7 @@ CourseHub/
 ├── docs/
 │   ├── phase1-design.md        # Approved requirements, ER diagram, FDs, 3NF design
 │   ├── phase7-benchmarks.md    # Real EXPLAIN ANALYZE before/after results
-│   └── interview-prep.md       # Oracle interview Q&A, trade-offs & follow-ups
+│   └── interview-prep.md       # Technical interview Q&A, trade-offs & follow-ups
 └── sql/
     ├── schema/
     │   ├── 01_master_tables.sql

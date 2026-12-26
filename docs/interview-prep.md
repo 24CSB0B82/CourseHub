@@ -1,6 +1,6 @@
-# CourseHub — Oracle Interview Preparation Guide
+# CourseHub — Technical Interview Preparation Guide
 
-Prepared for the **Oracle Summer 2027 Project Intern** process (Database & Applications Development). Every answer is grounded directly in what we designed, built, and tested in this repository.
+A database & backend engineering Q&A guide grounded directly in what was designed, built, and tested in this repository.
 
 ---
 
@@ -86,7 +86,7 @@ Prepared for the **Oracle Summer 2027 Project Intern** process (Database & Appli
 - **Answer:** Because the **service layer owns the transaction boundary**. Multiple DAO operations (lock student, lock section, check prereqs, check credits, insert enrollment) must share the *same* `Connection` and transaction so they commit or roll back atomically.
 
 ### Q16: Why pure JDBC instead of Hibernate / Spring Data JPA?
-- **Answer:** For a database-centric project targeting Oracle's Database & Applications Development unit, pure JDBC keeps every SQL query, `PreparedStatement`, lock clause (`FOR UPDATE OF`, `SKIP LOCKED`), and transaction boundary explicit and transparent — plus prevents SQL injection via parameterized queries.
+- **Answer:** For a database-centric project focused on relational internals, pure JDBC keeps every SQL query, `PreparedStatement`, lock clause (`FOR UPDATE OF`, `SKIP LOCKED`), and transaction boundary explicit and transparent — plus prevents SQL injection via parameterized queries.
 
 ---
 
