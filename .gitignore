@@ -22,3 +22,6 @@ Thumbs.db
 # Local database exports/dumps
 *.dump
 *.backup
+
+# Local-only study notes
+docs/interview-prep.md
