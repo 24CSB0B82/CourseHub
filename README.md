@@ -1,6 +1,6 @@
 # CourseHub — University Course Registration & Seat Allocation System
 
-A medium-level, database-centric project built with **PostgreSQL**, **SQL**, **Java 17+**, **JDBC**, and **Maven** (optional React frontend). Designed to demonstrate relational database design, 3NF normalization, ACID transactions, row-level locking, concurrency control, indexing, and query optimization.
+A full-stack, database-centric project built with **PostgreSQL 16**, **SQL**, **Java 17+ (pure JDBC)**, and a **React + Vite** frontend. Designed to demonstrate relational database design, 3NF normalization, ACID transactions, row-level locking, concurrency control, indexing, and query optimization.
 
 ## Project Status
 
@@ -10,7 +10,7 @@ A medium-level, database-centric project built with **PostgreSQL**, **SQL**, **J
   - [x] **Group 2:** `semesters`, `course_sections`, `section_meetings` *(DDL, seed, 9/9 constraint tests passed)*
   - [x] **Group 3:** `grade_scale`, `course_prerequisites`, `enrollments`, `waitlist` *(DDL, seed, 10/10 constraint tests passed)*
 - [x] **Phase 3:** Analytical & Operational SQL Queries *(11 verified queries in `sql/queries/`)*
-- [x] **Phase 4:** Java 17 + Maven Wrapper + JDBC Architecture (`pom.xml`, `DatabaseConfig`, DAO/Service/Models)
+- [x] **Phase 4:** Java 17 + JDBC Architecture (`DatabaseConfig`, DAO/Service/Models, PowerShell build scripts)
 - [x] **Phase 5:** Core Business Logic (Eligibility, Prerequisites, Credit Limits, Timetable Conflicts, Enroll, Drop)
 - [x] **Phase 6:** Advanced DBMS (ACID Transactions, `SELECT ... FOR UPDATE`, `SKIP LOCKED` Waitlist Promotion, `WITH RECURSIVE` Cycle Check, 5/5 JUnit Concurrency Tests Passed)
 - [x] **Phase 7:** Bulk-Data Benchmarking, Indexing (`04_indexes.sql`) & `EXPLAIN ANALYZE` Optimization ([docs/phase7-benchmarks.md](docs/phase7-benchmarks.md))
@@ -62,8 +62,8 @@ CourseHub/
     └── queries/
         ├── 01_student_queries.sql
         └── 02_admin_analytics.sql
-├── pom.xml
-├── mvnw / mvnw.cmd             # Maven Wrapper (no global Maven install required)
+├── run-api.ps1                 # Downloads JDBC/Gson JARs, compiles & starts REST API
+├── run-tests.ps1               # Runs JUnit 5 concurrency & transaction tests
 ├── src/
 │   ├── main/java/com/coursehub/
 │   │   ├── ApiServer.java          # Built-in JDK HttpServer REST API (:8080)
@@ -114,16 +114,14 @@ CourseHub/
    docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/schema/04_indexes.sql
    docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/tests/04_explain_benchmark.sql
    ```
-4. Run the Java 17 concurrency integration tests (ensure `JAVA_HOME` points to JDK 17):
+4. Run the Java 17 concurrency integration tests (no Maven needed):
    ```powershell
-   $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"
-   .\mvnw.cmd test -Dtest=RegistrationConcurrencyIT
+   .\run-tests.ps1
    ```
 5. Start the full-stack app (two terminals):
    ```powershell
    # Terminal 1 — Java REST API (http://127.0.0.1:8080)
-   $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"
-   .\mvnw.cmd -q exec:java
+   .\run-api.ps1
 
    # Terminal 2 — React + Vite Frontend (http://127.0.0.1:5173)
    cd frontend

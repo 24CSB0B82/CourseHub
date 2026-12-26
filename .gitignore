@@ -2,8 +2,9 @@
 .env
 *.local.env
 
-# Java / Maven
-target/
+# Java build outputs & downloaded runtime JARs
+out/
+lib/
 *.class
 *.jar
 *.war
