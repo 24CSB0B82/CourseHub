@@ -10,11 +10,11 @@ A medium-level, database-centric project built with **PostgreSQL**, **SQL**, **J
   - [x] **Group 2:** `semesters`, `course_sections`, `section_meetings` *(DDL, seed, 9/9 constraint tests passed)*
   - [x] **Group 3:** `grade_scale`, `course_prerequisites`, `enrollments`, `waitlist` *(DDL, seed, 10/10 constraint tests passed)*
 - [x] **Phase 3:** Analytical & Operational SQL Queries *(11 verified queries in `sql/queries/`)*
-- [ ] **Phase 4:** Java 17 + Maven + JDBC Architecture
-- [ ] **Phase 5:** Core Business Logic (Eligibility, Enroll, Drop)
-- [ ] **Phase 6:** Advanced DBMS (ACID Transactions, `SELECT ... FOR UPDATE`, Concurrency, FIFO Waitlist Promotion)
-- [ ] **Phase 7:** Testing, Indexing & `EXPLAIN ANALYZE` Optimization
-- [ ] **Phase 8:** Documentation & Interview Preparation
+- [x] **Phase 4:** Java 17 + Maven Wrapper + JDBC Architecture (`pom.xml`, `DatabaseConfig`, DAO/Service/Models)
+- [x] **Phase 5:** Core Business Logic (Eligibility, Prerequisites, Credit Limits, Timetable Conflicts, Enroll, Drop)
+- [x] **Phase 6:** Advanced DBMS (ACID Transactions, `SELECT ... FOR UPDATE`, `SKIP LOCKED` Waitlist Promotion, `WITH RECURSIVE` Cycle Check, 5/5 JUnit Concurrency Tests Passed)
+- [ ] **Phase 7:** Bulk-Data Benchmarking, Indexing (`04_indexes.sql`) & `EXPLAIN ANALYZE` Optimization
+- [ ] **Phase 8:** Final Documentation & Interview Preparation
 
 ## Repository Structure
 
@@ -41,6 +41,18 @@ CourseHub/
     └── queries/
         ├── 01_student_queries.sql
         └── 02_admin_analytics.sql
+├── pom.xml
+├── mvnw / mvnw.cmd             # Maven Wrapper (no global Maven install required)
+└── src/
+    ├── main/java/com/coursehub/
+    │   ├── Main.java
+    │   ├── config/DatabaseConfig.java
+    │   ├── dao/RegistrationDao.java
+    │   ├── exception/
+    │   ├── model/
+    │   └── service/RegistrationService.java
+    └── test/java/com/coursehub/
+        └── RegistrationConcurrencyIT.java
 ```
 
 ## Quick Start (Docker PostgreSQL)
@@ -64,8 +76,18 @@ CourseHub/
    docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/schema/02_offerings_and_schedule.sql
    docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/seed/02_offerings_seed.sql
    docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/tests/02_offerings_constraint_tests.sql
+   # Group 3 (finishes all 11 tables)
+   docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/schema/03_rules_and_registration.sql
+   docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/seed/03_rules_seed.sql
+   docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/tests/03_rules_constraint_tests.sql
    ```
-4. Open an interactive `psql` session inside the container:
+4. Run the Java 17 concurrency integration tests and demo CLI (ensure `JAVA_HOME` points to JDK 17):
+   ```powershell
+   $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"
+   .\mvnw.cmd test -Dtest=RegistrationConcurrencyIT
+   .\mvnw.cmd -q exec:java
+   ```
+5. Open an interactive `psql` session inside the container:
    ```powershell
    docker exec -it coursehub-postgres psql -U coursehub_admin -d coursehub
    ```
