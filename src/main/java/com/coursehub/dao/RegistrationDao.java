@@ -1,9 +1,13 @@
 package com.coursehub.dao;
 
+import com.coursehub.model.CourseDemand;
+import com.coursehub.model.DepartmentSummary;
 import com.coursehub.model.PrerequisiteGap;
 import com.coursehub.model.SectionContext;
 import com.coursehub.model.SectionOffering;
+import com.coursehub.model.StudentSummary;
 import com.coursehub.model.TimetableEntry;
+import com.coursehub.model.TranscriptEntry;
 import com.coursehub.model.WaitlistEntry;
 
 import java.sql.Connection;
@@ -12,7 +16,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -494,5 +500,208 @@ public class RegistrationDao {
             }
         }
         return entries;
+    }
+
+    public List<StudentSummary> listStudents(Connection conn) throws SQLException {
+        String sql = """
+                SELECT
+                    st.student_id,
+                    st.roll_number,
+                    st.first_name || ' ' || COALESCE(st.last_name, '') AS full_name,
+                    d.department_code,
+                    st.status
+                FROM students st
+                JOIN departments d ON st.department_id = d.department_id
+                ORDER BY st.roll_number
+                """;
+        List<StudentSummary> students = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                students.add(new StudentSummary(
+                        rs.getLong("student_id"),
+                        rs.getString("roll_number"),
+                        rs.getString("full_name").trim(),
+                        rs.getString("department_code"),
+                        rs.getString("status")
+                ));
+            }
+        }
+        return students;
+    }
+
+    public Map<Long, String> getStudentSectionStates(Connection conn, long studentId, String academicYear, String term)
+            throws SQLException {
+        Map<Long, String> states = new HashMap<>();
+        String enrollSql = """
+                SELECT e.section_id, e.status
+                FROM enrollments e
+                JOIN course_sections cs ON e.section_id = cs.section_id
+                JOIN semesters s        ON cs.semester_id = s.semester_id
+                WHERE e.student_id = ?
+                  AND s.academic_year = ?
+                  AND s.term = ?
+                """;
+        try (PreparedStatement ps = conn.prepareStatement(enrollSql)) {
+            ps.setLong(1, studentId);
+            ps.setString(2, academicYear);
+            ps.setString(3, term);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    states.put(rs.getLong("section_id"), rs.getString("status"));
+                }
+            }
+        }
+        String waitSql = """
+                SELECT w.section_id
+                FROM waitlist w
+                JOIN course_sections cs ON w.section_id = cs.section_id
+                JOIN semesters s        ON cs.semester_id = s.semester_id
+                WHERE w.student_id = ?
+                  AND s.academic_year = ?
+                  AND s.term = ?
+                  AND w.status = 'WAITING'
+                """;
+        try (PreparedStatement ps = conn.prepareStatement(waitSql)) {
+            ps.setLong(1, studentId);
+            ps.setString(2, academicYear);
+            ps.setString(3, term);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    states.putIfAbsent(rs.getLong("section_id"), "WAITLISTED");
+                }
+            }
+        }
+        return states;
+    }
+
+    public List<TranscriptEntry> getTranscriptEntries(Connection conn, String rollNumber) throws SQLException {
+        String sql = """
+                SELECT
+                    s.academic_year,
+                    s.term,
+                    c.course_code,
+                    c.course_name,
+                    c.credits,
+                    e.final_grade,
+                    gs.grade_points
+                FROM enrollments e
+                JOIN students st        ON e.student_id = st.student_id
+                JOIN course_sections cs ON e.section_id = cs.section_id
+                JOIN courses c          ON cs.course_id = c.course_id
+                JOIN semesters s        ON cs.semester_id = s.semester_id
+                JOIN grade_scale gs     ON e.final_grade = gs.grade
+                WHERE st.roll_number = ?
+                  AND e.status = 'COMPLETED'
+                ORDER BY s.academic_year, s.term, c.course_code
+                """;
+        List<TranscriptEntry> entries = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, rollNumber);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    entries.add(new TranscriptEntry(
+                            rs.getString("academic_year"),
+                            rs.getString("term"),
+                            rs.getString("course_code"),
+                            rs.getString("course_name"),
+                            rs.getInt("credits"),
+                            rs.getString("final_grade"),
+                            rs.getBigDecimal("grade_points")
+                    ));
+                }
+            }
+        }
+        return entries;
+    }
+
+    public List<DepartmentSummary> getDepartmentSummaries(Connection conn, String academicYear, String term)
+            throws SQLException {
+        String sql = """
+                WITH current_sections AS (
+                    SELECT cs.section_id, cs.course_id
+                    FROM course_sections cs
+                    JOIN semesters s ON cs.semester_id = s.semester_id
+                    WHERE s.academic_year = ?
+                      AND s.term = ?
+                )
+                SELECT
+                    d.department_code,
+                    d.department_name,
+                    COUNT(DISTINCT cs.course_id) AS courses_offered,
+                    COUNT(DISTINCT e.enrollment_id) FILTER (WHERE e.status = 'ENROLLED') AS active_enrollments,
+                    COUNT(DISTINCT e.student_id)    FILTER (WHERE e.status = 'ENROLLED') AS distinct_students
+                FROM departments d
+                LEFT JOIN courses c           ON c.department_id = d.department_id
+                LEFT JOIN current_sections cs ON cs.course_id = c.course_id
+                LEFT JOIN enrollments e       ON e.section_id = cs.section_id
+                GROUP BY d.department_code, d.department_name
+                ORDER BY active_enrollments DESC, d.department_code
+                """;
+        List<DepartmentSummary> list = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, academicYear);
+            ps.setString(2, term);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new DepartmentSummary(
+                            rs.getString("department_code"),
+                            rs.getString("department_name"),
+                            rs.getInt("courses_offered"),
+                            rs.getInt("active_enrollments"),
+                            rs.getInt("distinct_students")
+                    ));
+                }
+            }
+        }
+        return list;
+    }
+
+    public List<CourseDemand> getCourseDemandRanking(Connection conn, String academicYear, String term)
+            throws SQLException {
+        String sql = """
+                WITH demand AS (
+                    SELECT
+                        c.course_code,
+                        c.course_name,
+                        COUNT(DISTINCT e.enrollment_id) FILTER (WHERE e.status = 'ENROLLED') AS enrolled,
+                        COUNT(DISTINCT w.waitlist_id)   FILTER (WHERE w.status = 'WAITING')  AS waitlisted
+                    FROM courses c
+                    JOIN course_sections cs ON cs.course_id = c.course_id
+                    JOIN semesters s        ON cs.semester_id = s.semester_id
+                    LEFT JOIN enrollments e ON e.section_id = cs.section_id
+                    LEFT JOIN waitlist w    ON w.section_id = cs.section_id
+                    WHERE s.academic_year = ?
+                      AND s.term = ?
+                    GROUP BY c.course_code, c.course_name
+                )
+                SELECT
+                    DENSE_RANK() OVER (ORDER BY (enrolled + waitlisted) DESC) AS demand_rank,
+                    course_code,
+                    course_name,
+                    enrolled,
+                    waitlisted,
+                    (enrolled + waitlisted) AS total_demand
+                FROM demand
+                ORDER BY demand_rank, course_code
+                """;
+        List<CourseDemand> list = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, academicYear);
+            ps.setString(2, term);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new CourseDemand(
+                            rs.getInt("demand_rank"),
+                            rs.getString("course_code"),
+                            rs.getString("course_name"),
+                            rs.getInt("enrolled"),
+                            rs.getInt("waitlisted"),
+                            rs.getInt("total_demand")
+                    ));
+                }
+            }
+        }
+        return list;
     }
 }

@@ -20,7 +20,9 @@ A medium-level, database-centric project built with **PostgreSQL**, **SQL**, **J
 
 ```mermaid
 flowchart LR
+    UI["React + Vite Frontend\n(localhost:5173)"] --> API["ApiServer.java\n(JDK HttpServer :8080)"]
     CLI["Main.java / JUnit Tests"] --> SVC["RegistrationService\n(ACID transactions & lock ordering)"]
+    API --> SVC
     SVC --> DAO["RegistrationDao\n(Parameterized PreparedStatements)"]
     DAO --> DB[("PostgreSQL 16 (Docker)\n11 3NF Tables + 9 B-Tree Indexes")]
 ```
@@ -62,16 +64,24 @@ CourseHub/
         └── 02_admin_analytics.sql
 ├── pom.xml
 ├── mvnw / mvnw.cmd             # Maven Wrapper (no global Maven install required)
-└── src/
-    ├── main/java/com/coursehub/
-    │   ├── Main.java
-    │   ├── config/DatabaseConfig.java
-    │   ├── dao/RegistrationDao.java
-    │   ├── exception/
-    │   ├── model/
-    │   └── service/RegistrationService.java
-    └── test/java/com/coursehub/
-        └── RegistrationConcurrencyIT.java
+├── src/
+│   ├── main/java/com/coursehub/
+│   │   ├── ApiServer.java          # Built-in JDK HttpServer REST API (:8080)
+│   │   ├── Main.java               # CLI demo runner
+│   │   ├── config/DatabaseConfig.java
+│   │   ├── dao/RegistrationDao.java
+│   │   ├── exception/
+│   │   ├── model/
+│   │   └── service/RegistrationService.java
+│   └── test/java/com/coursehub/
+│       └── RegistrationConcurrencyIT.java
+└── frontend/                       # React + Vite web UI (:5173)
+    ├── package.json
+    ├── vite.config.js              # Proxies /api -> 127.0.0.1:8080
+    └── src/
+        ├── App.jsx
+        ├── api.js
+        └── index.css
 ```
 
 ## Quick Start (Docker PostgreSQL)
@@ -104,13 +114,23 @@ CourseHub/
    docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/schema/04_indexes.sql
    docker exec -i coursehub-postgres psql -U coursehub_admin -d coursehub -v ON_ERROR_STOP=1 -f /sql/tests/04_explain_benchmark.sql
    ```
-4. Run the Java 17 concurrency integration tests and demo CLI (ensure `JAVA_HOME` points to JDK 17):
+4. Run the Java 17 concurrency integration tests (ensure `JAVA_HOME` points to JDK 17):
    ```powershell
    $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"
    .\mvnw.cmd test -Dtest=RegistrationConcurrencyIT
-   .\mvnw.cmd -q exec:java
    ```
-5. Open an interactive `psql` session inside the container:
+5. Start the full-stack app (two terminals):
+   ```powershell
+   # Terminal 1 — Java REST API (http://127.0.0.1:8080)
+   $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"
+   .\mvnw.cmd -q exec:java
+
+   # Terminal 2 — React + Vite Frontend (http://127.0.0.1:5173)
+   cd frontend
+   npm install
+   npm run dev
+   ```
+6. Open an interactive `psql` session inside the container:
    ```powershell
    docker exec -it coursehub-postgres psql -U coursehub_admin -d coursehub
    ```

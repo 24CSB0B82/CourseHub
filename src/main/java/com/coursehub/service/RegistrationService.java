@@ -5,19 +5,27 @@ import com.coursehub.dao.RegistrationDao;
 import com.coursehub.exception.CourseHubException;
 import com.coursehub.exception.EntityNotFoundException;
 import com.coursehub.exception.RegistrationException;
+import com.coursehub.model.AnalyticsResponse;
 import com.coursehub.model.DropResult;
 import com.coursehub.model.EnrollmentResult;
 import com.coursehub.model.PrerequisiteGap;
 import com.coursehub.model.SectionContext;
 import com.coursehub.model.SectionOffering;
+import com.coursehub.model.SectionView;
+import com.coursehub.model.StudentSummary;
 import com.coursehub.model.TimetableEntry;
+import com.coursehub.model.TranscriptEntry;
+import com.coursehub.model.TranscriptResponse;
 import com.coursehub.model.WaitlistEntry;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -56,6 +64,71 @@ public class RegistrationService {
             return dao.getStudentTimetable(conn, rollNumber, academicYear, term);
         } catch (SQLException e) {
             throw new CourseHubException("Failed to fetch timetable for " + rollNumber, e);
+        }
+    }
+
+    public List<StudentSummary> listStudents() {
+        try (Connection conn = dbConfig.getConnection()) {
+            return dao.listStudents(conn);
+        } catch (SQLException e) {
+            throw new CourseHubException("Failed to list students", e);
+        }
+    }
+
+    public List<SectionView> listSectionViews(String academicYear, String term, Long studentId) {
+        try (Connection conn = dbConfig.getConnection()) {
+            List<SectionOffering> offerings = dao.listSectionOfferings(conn, academicYear, term);
+            Map<Long, String> states = studentId != null
+                    ? dao.getStudentSectionStates(conn, studentId, academicYear, term)
+                    : Map.of();
+            return offerings.stream()
+                    .map(o -> new SectionView(
+                            o.sectionId(), o.courseCode(), o.courseName(), o.credits(),
+                            o.sectionCode(), o.instructorName(), o.capacity(),
+                            o.enrolledCount(), o.availableSeats(), o.waitingCount(),
+                            o.status(), states.getOrDefault(o.sectionId(), "NONE")))
+                    .toList();
+        } catch (SQLException e) {
+            throw new CourseHubException("Failed to list sections", e);
+        }
+    }
+
+    public List<WaitlistEntry> getWaitlist(long sectionId) {
+        try (Connection conn = dbConfig.getConnection()) {
+            return dao.findWaitingCandidates(conn, sectionId);
+        } catch (SQLException e) {
+            throw new CourseHubException("Failed to fetch waitlist for section " + sectionId, e);
+        }
+    }
+
+    public TranscriptResponse getTranscript(String rollNumber) {
+        try (Connection conn = dbConfig.getConnection()) {
+            List<TranscriptEntry> entries = dao.getTranscriptEntries(conn, rollNumber);
+            int totalCredits = 0;
+            BigDecimal weightedPoints = BigDecimal.ZERO;
+            for (TranscriptEntry entry : entries) {
+                totalCredits += entry.credits();
+                weightedPoints = weightedPoints.add(
+                        entry.gradePoints().multiply(BigDecimal.valueOf(entry.credits())));
+            }
+            BigDecimal gpa = totalCredits == 0
+                    ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                    : weightedPoints.divide(BigDecimal.valueOf(totalCredits), 2, RoundingMode.HALF_UP);
+            return new TranscriptResponse(rollNumber, gpa, totalCredits, entries);
+        } catch (SQLException e) {
+            throw new CourseHubException("Failed to fetch transcript for " + rollNumber, e);
+        }
+    }
+
+    public AnalyticsResponse getAnalytics(String academicYear, String term) {
+        try (Connection conn = dbConfig.getConnection()) {
+            return new AnalyticsResponse(
+                    dao.listSectionOfferings(conn, academicYear, term),
+                    dao.getDepartmentSummaries(conn, academicYear, term),
+                    dao.getCourseDemandRanking(conn, academicYear, term)
+            );
+        } catch (SQLException e) {
+            throw new CourseHubException("Failed to compute analytics", e);
         }
     }
 

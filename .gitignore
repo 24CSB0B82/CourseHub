@@ -23,5 +23,9 @@ Thumbs.db
 *.dump
 *.backup
 
+# Frontend (Node / Vite)
+frontend/node_modules/
+frontend/dist/
+
 # Local-only study notes
 docs/interview-prep.md
